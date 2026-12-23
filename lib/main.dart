@@ -50,32 +50,38 @@ class TamerlaneApp extends ConsumerWidget {
       title: StringsTr.appTitle,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.build(),
-      onGenerateRoute: (settings) {
-        final name = settings.name ?? '/';
-        final uri = Uri.tryParse(name);
+      onGenerateInitialRoutes: (initialRouteName) => <Route<dynamic>>[
+        _buildRoute(RouteSettings(name: initialRouteName)),
+      ],
+      onGenerateRoute: _buildRoute,
+    );
+  }
 
-        if (kDevTools && uri != null && uri.path == '/dev') {
-          final rawTfen = uri.queryParameters['tfen'];
-          if (rawTfen != null && rawTfen.isNotEmpty) {
-            return MaterialPageRoute<void>(
-              settings: settings,
-              builder: (_) => _DevPositionLoader(tfen: rawTfen),
-            );
-          }
-        }
+  Route<dynamic> _buildRoute(RouteSettings settings) {
+    final name = settings.name ?? '/';
+    final uri = Uri.tryParse(name);
 
-        if (uri != null && uri.path == '/game') {
-          return MaterialPageRoute<void>(
-            settings: settings,
-            builder: (_) => const _GameRouteLoader(),
-          );
-        }
-
+    if (kDevTools && uri != null && uri.path == '/dev') {
+      final rawTfen = uri.queryParameters['tfen'];
+      if (rawTfen != null && rawTfen.isNotEmpty) {
         return MaterialPageRoute<void>(
-          settings: const RouteSettings(name: '/'),
-          builder: (_) => const HomeScreen(),
+          settings: settings,
+          builder: (_) =>
+              _DevPositionLoader(key: ValueKey<String>(rawTfen), tfen: rawTfen),
         );
-      },
+      }
+    }
+
+    if (uri != null && uri.path == '/game') {
+      return MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => const _GameRouteLoader(),
+      );
+    }
+
+    return MaterialPageRoute<void>(
+      settings: const RouteSettings(name: '/'),
+      builder: (_) => const HomeScreen(),
     );
   }
 }
@@ -136,7 +142,7 @@ class _GameRouteLoaderState extends ConsumerState<_GameRouteLoader> {
 /// Development-only route `/#/dev?tfen=<encoded>` launching a custom TFEN
 /// position directly in Two-Player mode (tree-shaken out of release builds).
 class _DevPositionLoader extends ConsumerStatefulWidget {
-  const _DevPositionLoader({required this.tfen});
+  const _DevPositionLoader({super.key, required this.tfen});
 
   final String tfen;
 

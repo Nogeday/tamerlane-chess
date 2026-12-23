@@ -86,10 +86,16 @@ class _TamerlaneBoardState extends State<TamerlaneBoard>
   @override
   void initState() {
     super.initState();
-    _moveAnimController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 170),
-    );
+    _moveAnimController =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 170),
+        )..addStatusListener((status) {
+          if (status == AnimationStatus.completed ||
+              status == AnimationStatus.dismissed) {
+            if (mounted) setState(() {});
+          }
+        });
     _transformController.addListener(_onTransformChanged);
   }
 

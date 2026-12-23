@@ -370,14 +370,14 @@ class GameController extends Notifier<GameUiState> {
   bool _statsRecorded = false;
   bool _disposed = false;
 
-  late final Map<String, int> _repetitionCounts;
+  final Map<String, int> _repetitionCounts = <String, int>{};
 
   @override
   GameUiState build() {
     _disposed = false;
     _statsRecorded = false;
     _aiRequestSeq = 0;
-    _repetitionCounts = <String, int>{};
+    _repetitionCounts.clear();
 
     final cfg =
         ref.watch(activeGameConfigProvider) ??

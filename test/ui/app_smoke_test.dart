@@ -8,6 +8,7 @@ import 'package:tamerlane_chess/data/saved_game.dart';
 import 'package:tamerlane_chess/data/storage.dart';
 import 'package:tamerlane_chess/engine/engine.dart';
 import 'package:tamerlane_chess/main.dart';
+import 'package:tamerlane_chess/ui/pieces/piece_painter.dart';
 import 'package:tamerlane_chess/ui/providers.dart';
 import 'package:tamerlane_chess/ui/screens/game_screen.dart';
 import 'package:tamerlane_chess/ui/screens/home_screen.dart';
@@ -233,6 +234,78 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(StringsTr.kingExchangePrompt), findsOneWidget);
   });
+
+  testWidgets(
+    'Piece remains visible on destination square after move animation completes',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1000, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final storage = await _makeStorage();
+      final container = ProviderContainer(
+        overrides: [
+          appStorageProvider.overrideWithValue(storage),
+          feedbackServiceProvider.overrideWithValue(
+            FeedbackService(enabled: false),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container
+          .read(activeGameConfigProvider.notifier)
+          .setConfig(
+            const GameSessionConfig(
+              mode: GameMode.twoPlayer,
+              initialTfen: "e4k4'X/11/2'r8/11/3r1n5/4V6/11/11/11/K10 -- w - 10",
+              isDevSandbox: true,
+            ),
+          );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(theme: AppTheme.build(), home: const GameScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Commit placement k10@e5 and pump past the 170ms animation duration.
+      final ctrl = container.read(gameControllerProvider.notifier);
+      final stateBefore = container.read(gameControllerProvider);
+      final move = stateBefore.position.parseCoordinateMove('k10@e5')!;
+      ctrl.commitMove(move);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+
+      // Verify e5 Semantics widget actually renders a TamerlanePieceWidget child.
+      final e5Finder = find.bySemanticsLabel('e5, Beyaz Piyonların Piyonu');
+      expect(e5Finder, findsOneWidget);
+      expect(
+        find.descendant(
+          of: e5Finder,
+          matching: find.byType(TamerlanePieceWidget),
+        ),
+        findsOneWidget,
+      );
+
+      // Switching activeGameConfigProvider cleanly rebuilds GameController without error.
+      container
+          .read(activeGameConfigProvider.notifier)
+          .setConfig(
+            const GameSessionConfig(
+              mode: GameMode.twoPlayer,
+              initialTfen: '10k/11/11/11/11/11/11/11/10R/K8R1 -- b - 00',
+              isDevSandbox: true,
+            ),
+          );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Beyaz Kazandı'), findsAtLeastNWidgets(1));
+    },
+  );
 }
 
 class _SeededGameConfig extends ActiveGameConfigNotifier {

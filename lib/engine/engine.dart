@@ -1,4 +1,11 @@
-/// Pure Dart Tamerlane Chess rules engine entrypoint.
+/// Pure Dart Tamerlane Chess rules engine.
 ///
-/// This library must never import Flutter, `dart:ui`, or `dart:io`.
+/// This library never imports Flutter, `dart:ui`, or `dart:io`.
 library;
+
+export 'move.dart';
+export 'pieces.dart';
+export 'position.dart';
+export 'squares.dart';
+export 'tables.dart';
+export 'zobrist.dart';
